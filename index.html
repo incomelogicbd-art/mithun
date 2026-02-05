@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pocket Cash Pro - Ultimate Safe Edition</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #00d2ff; --secondary: #3a7bd5; --dark: #0f172a; --card: #1e293b; --success: #22c55e; --warning: #f1c40f; }
+        body { font-family: 'Hind Siliguri', sans-serif; background: var(--dark); color: white; margin: 0; padding: 10px; user-select: none; }
+        .ad-space { background: #2d3436; border: 1px dashed #636e72; color: #aaa; padding: 10px; margin: 10px 0; border-radius: 10px; font-size: 11px; text-align: center; }
+        .balance-card { background: linear-gradient(135deg, var(--primary), var(--secondary)); border-radius: 20px; padding: 20px; text-align: center; box-shadow: 0 10px 20px rgba(0,0,0,0.3); }
+        .user-id-badge { background: rgba(0, 0, 0, 0.2); padding: 4px 12px; border-radius: 50px; font-size: 11px; display: inline-block; margin-bottom: 8px; border: 1px solid rgba(255, 255, 255, 0.1); }
+        .tab-bar { display: flex; background: var(--card); border-radius: 12px; padding: 5px; margin: 15px 0; }
+        .tab-btn { flex: 1; padding: 10px; border: none; background: none; color: #94a3b8; font-weight: 600; cursor: pointer; border-radius: 10px; }
+        .tab-btn.active { background: var(--secondary); color: white; }
+        .section { display: none; } .section.active { display: block; }
+        .task-item { background: var(--card); border-radius: 15px; padding: 15px; margin-bottom: 12px; border: 1px solid rgba(255,255,255,0.05); }
+        .task-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .coin-badge { background: rgba(34, 197, 94, 0.2); color: #22c55e; padding: 2px 8px; border-radius: 5px; font-size: 12px; font-weight: bold; }
+        .play-btn { background: var(--primary); border: none; padding: 10px; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; color: #0f172a; }
+        .play-btn:disabled { background: #4b5563; color: #9ca3af; cursor: not-allowed; }
+        #timer-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 1000; flex-direction: column; justify-content: center; align-items: center; }
+        input[type="file"] { background: #0f172a; color: white; width: 100%; padding: 8px; border-radius: 5px; margin-top: 5px; box-sizing: border-box; border: 1px solid #334155; font-size: 12px; }
+        .refer-box { background: var(--card); padding: 20px; border-radius: 20px; text-align: center; border: 1px dashed var(--primary); }
+    </style>
+</head>
+<body>
+
+<div class="ad-space">Top Banner Ad</div>
+
+<div class="app-container">
+    <div class="balance-card">
+        <div class="user-id-badge" id="user-display">🆔 Loading ID...</div>
+        <div style="font-size: 13px; opacity: 0.9;">মোট ব্যালেন্স: <span id="balance" style="font-weight: bold; font-size: 20px;">0</span> Pts</div>
+        <div style="font-size: 11px; margin-top: 5px; color: #cbd5e1;">অ্যাডমিন ভেরিফাই করলে পয়েন্ট যোগ হবে।</div>
+    </div>
+
+    <div class="tab-bar">
+        <button class="tab-btn active" onclick="switchTab(event, 'home')">টাস্ক</button>
+        <button class="tab-btn" onclick="switchTab(event, 'refer')">রেফার</button>
+        <button class="tab-btn" onclick="switchTab(event, 'withdraw')">উইথড্র</button>
+    </div>
+
+    <div id="home" class="section active">
+        <div id="task-container"></div>
+    </div>
+
+    <div id="refer" class="section">
+        <div class="refer-box">
+            <h3 style="margin-top:0;">রেফারেল লিঙ্ক</h3>
+            <p style="font-size: 14px;">প্রতি রেফারে ৫০ পয়েন্ট বোনাস!</p>
+            <code id="refer-link" style="font-size:10px; color:var(--primary); word-break:break-all; display:block; margin:10px 0; background:#0f172a; padding:10px; border-radius:8px;">Loading...</code>
+            <button onclick="copyRefer()" style="width:100%; padding:12px; background:var(--primary); border:none; border-radius:10px; font-weight:bold; color:#0f172a;">লিঙ্ক কপি করুন</button>
+        </div>
+    </div>
+
+    <div id="withdraw" class="section">
+        <div style="background:var(--card); padding:20px; border-radius:20px; text-align:center;">
+            <h3>পেমেন্ট রিকোয়েস্ট</h3>
+            <p id="lock-msg" style="color:#ff7675; font-size:13px; font-weight:bold;">১০টি টাস্ক অ্যাডমিন অ্যাপ্রুভ করলে উইথড্র অপশন খুলবে।</p>
+        </div>
+    </div>
+</div>
+
+<div class="ad-space">Bottom Banner Ad</div>
+
+<div id="timer-overlay">
+    <div style="font-size: 35px; font-weight: bold; color: var(--primary);" id="countdown">30</div>
+    <p>কাজটি সম্পন্ন হচ্ছে, অপেক্ষা করুন...</p>
+</div>
+
+<script>
+    const BOT_TOKEN = "YOUR_BOT_TOKEN";
+    const ADMIN_ID = "YOUR_CHAT_ID";
+    const BOT_USER = "YourBotName_bot";
+
+    // 🔴 এখানে ১০টি আলাদা আলাদা Adsterra ডাইরেক্ট লিঙ্ক বসান
+    const taskLinks = {
+        1: "https://adstera-link-1.com",
+        2: "https://adstera-link-2.com",
+        3: "https://adstera-link-3.com",
+        4: "https://adstera-link-4.com",
+        5: "https://adstera-link-5.com",
+        6: "https://adstera-link-6.com",
+        7: "https://adstera-link-7.com",
+        8: "https://adstera-link-8.com",
+        9: "https://adstera-link-9.com",
+        10: "https://adstera-link-10.com"
+    };
+
+    let tg = window.Telegram.WebApp;
+    let user = tg.initDataUnsafe.user || { id: "000000", first_name: "Guest" };
+
+    document.getElementById('user-display').innerText = "👤 " + user.first_name + " | 🆔 " + user.id;
+    let balance = parseInt(localStorage.getItem('bal_'+user.id)) || 0;
+    document.getElementById('balance').innerText = balance;
+
+    function renderTasks() {
+        const container = document.getElementById('task-container');
+        container.innerHTML = '';
+        for(let i=1; i<=10; i++) {
+            let lastSub = localStorage.getItem(`task_${i}_sub_${user.id}`);
+            let isLocked = lastSub && (Date.now() - parseInt(lastSub)) < 24 * 60 * 60 * 1000;
+            
+            container.innerHTML += `
+                <div class="task-item">
+                    <div class="task-header">
+                        <b>টাস্ক #${i}</b>
+                        <span class="coin-badge">+১০০ কয়েন</span>
+                    </div>
+                    ${isLocked ? 
+                    `<div style="color:var(--warning); font-size:12px;">⏳ রিভিউ চলছে (২৪ ঘণ্টা লক)</div>` : 
+                    `<input type="file" id="file-${i}" accept="image/*">
+                     <button class="play-btn" onclick="doTask(${i})">কাজ শুরু করুন</button>`}
+                </div>`;
+        }
+    }
+
+    async function doTask(id) {
+        let fileInput = document.getElementById(`file-${id}`);
+        if(!fileInput.files[0]) return alert("স্ক্রিনশট আপলোড করুন!");
+
+        // সুরক্ষার জন্য আইডিসহ ডাইনামিক লিঙ্ক
+        let finalLink = taskLinks[id] + "?subid=" + user.id;
+        window.open(finalLink, "_blank");
+        
+        let time = 30;
+        document.getElementById('timer-overlay').style.display = 'flex';
+
+        let timer = setInterval(async () => {
+            time--;
+            document.getElementById('countdown').innerText = time;
+            if(time <= 0) {
+                clearInterval(timer);
+                document.getElementById('timer-overlay').style.display = 'none';
+                
+                let formData = new FormData();
+                formData.append('chat_id', ADMIN_ID);
+                formData.append('photo', fileInput.files[0]);
+                formData.append('caption', `📝 **প্রমাণ**\n👤: ${user.first_name}\n🆔: ${user.id}\n📌 টাস্ক: ${id}`);
+                
+                await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto`, { method: 'POST', body: formData });
+                localStorage.setItem(`task_${id}_sub_${user.id}`, Date.now());
+                alert("প্রমাণ জমা হয়েছে! অ্যাডমিন চেক করে পয়েন্ট দিবে।");
+                renderTasks();
+            }
+        }, 1000);
+    }
+
+    function switchTab(e, n) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.getElementById(n).classList.add('active');
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        e.currentTarget.classList.add('active');
+    }
+
+    function copyRefer() {
+        let link = `https://t.me/${BOT_USER}?start=${user.id}`;
+        navigator.clipboard.writeText(link);
+        alert("লিঙ্ক কপি হয়েছে!");
+    }
+
+    document.getElementById('refer-link').innerText = `https://t.me/${BOT_USER}?start=${user.id}`;
+    renderTasks();
+    tg.expand();
+</script>
+</body>
+</html>
